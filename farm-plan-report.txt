@@ -1,0 +1,65 @@
+Token Radar slot 4 — farm-plan stage report (Tahap 4)
+Snapshot: as_of 2026-11-14, 758 protocols, board 203 rows, watchlist 40/40 covered
+Board file: 503,839 bytes (gate cap 8 MiB)
+
+PLAYBOOKS PER CATEGORY (D16):
+  activity (Product activity): 11 rows; categories: CeDeFi, Crypto Card Issuer, Governance Incentives, Indexes, Insurance, OTC Marketplace, Payments, Prediction Market, Privacy
+  cdp-stable (CDP stablecoin): 15 rows; categories: CDP, CDP Manager, Dual-Token Stablecoin, Stablecoin Wrapper
+  chain-native (Chain-native activity): 4 rows; categories: Chain
+  dex-liquidity (DEX liquidity): 29 rows; categories: Dexs, Liquidity Manager
+  lending (Lending loop): 18 rows; categories: Collateral Markets, Lending, Uncollateralized Lending
+  perps (Perpetuals / basis): 23 rows; categories: Basis Trading, Derivatives, Interest Rate Derivatives, Options Vault
+  rwa-allocator (RWA / allocator vault): 70 rows; categories: Onchain Capital Allocator, RWA, Risk Curators
+  staking (Stake / restake): 4 rows; categories: Restaking, Staking Pool
+  yield-vault (Yield vault): 29 rows; categories: Farm, Leveraged Farming, Yield, Yield Aggregator
+
+EFFORT: low 63, med 104, high 36
+ESTIMATED COST: min $250, median $505, max $2048
+
+VALIDATION (D20, gate rows from RULES.txt + plan completeness + D19 exclusion-safety):
+  PASS — board_file, sorted_by_value, coverage, farm_steps all pass; every row has a complete plan; no URLs, no NaN/null.
+
+EXAMPLE PLANS (3):
+  A. Big category (Risk Curators, 34 rows):
+  steakhouse-financial | Steakhouse Financial | Risk Curators | rank 1 | implied $618,198,138 (low $143,516,479, high $3,391,257,390) | confirmed | ON WATCHLIST
+  playbook: rwa-allocator (RWA / allocator vault)
+  chains: Arbitrum, Arc, Base | assets: USDC
+  cost: ≈$2,003 total: $2,000 deposit + ~$3 gas across 5 transactions on Arbitrum.
+  effort: med | cadence: Monthly: check the net asset value and allocation reports.
+  risks: Redemption may be gated or delayed by the lockup. | Off-chain assets depend on the issuer's reporting being accurate.
+  steps (5):
+    1. Check whether Steakhouse Financial on Arbitrum requires KYC or an allowlist, and complete it before depositing anything.
+    2. Deposit $2,000 of USDC into Steakhouse Financial's vault; keep the receipt token and the deposit confirmation.
+    3. Read the latest allocation report and confirm the underlying assets match what the vault claims to hold.
+    4. Hold through the vault's stated lockup; check the net asset value monthly against the report.
+    5. Redeem in tranches at the end of the lockup and record the realised yield for tax purposes.
+
+  B. Watchlist row:
+  armitage-by-wintermute | Armitage by Wintermute | Risk Curators | rank 42 | implied $19,536,794 (low $4,535,523, high $107,173,240) | confirmed | ON WATCHLIST
+  playbook: rwa-allocator (RWA / allocator vault)
+  chains: Ethereum | assets: USDC
+  cost: ≈$1,040 total: $1,000 deposit + ~$40 gas across 5 transactions on Ethereum.
+  effort: low | cadence: Monthly: check the net asset value and allocation reports.
+  risks: Redemption may be gated or delayed by the lockup. | Off-chain assets depend on the issuer's reporting being accurate. | Young protocol: less than 6 months of track record. | Single-chain exposure.
+  steps (5):
+    1. Check whether Armitage by Wintermute on Ethereum requires KYC or an allowlist, and complete it before depositing anything.
+    2. Deposit $1,000 of USDC into Armitage by Wintermute's vault; keep the receipt token and the deposit confirmation.
+    3. Read the latest allocation report and confirm the underlying assets match what the vault claims to hold.
+    4. Hold through the vault's stated lockup; check the net asset value monthly against the report.
+    5. Redeem in tranches at the end of the lockup and record the realised yield for tax purposes.
+
+  C. Needs-check row:
+  cian-yield-layer | CIAN Yield Layer | Yield Aggregator | rank 16 | implied $59,146,873 (low $13,731,117, high $324,462,753) | needs-check
+  playbook: yield-vault (Yield vault)
+  chains: Arbitrum, Base, Binance | assets: USDC
+  cost: ≈$2,003 total: $2,000 deposit + ~$3 gas across 5 transactions on Arbitrum.
+  effort: high | cadence: Weekly: harvest and compound; monthly: compare the vault with its category.
+  risks: The vault's strategy can change; yield is not guaranteed. | Underlying risk is stacked: the vault plus each protocol it routes to. | Record ambiguity: the snapshot cannot prove this protocol has no token.
+  steps (5):
+    1. Deposit $2,000 of USDC into CIAN Yield Layer's highest-TVL vault on Arbitrum; confirm the vault share token in your wallet.
+    2. Read the vault's strategy note and note which underlying protocols it routes to before adding more.
+    3. Harvest rewards weekly and compound them back into the same vault while its 7-day TVL is not falling.
+    4. Compare the vault's yield with the same category's median each month; rotate to a better vault only after two weak months.
+    5. Set a calendar reminder to review the vault's strategy changes and withdraw if the strategy changes without notice.
+
+Notes: playbook rules are documented in the header comment of main.ts (D16-D20). Costs are suggested farming sizes by TVL tier plus gas on the primary chain — not a promise of returns.

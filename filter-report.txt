@@ -1,0 +1,51 @@
+Token Radar slot 4 — filter stage report (Tahap 2)
+Snapshot: as_of 2026-11-14, floor_usd $50,000,000, 758 protocols, watchlist 40 slugs
+Fallbacks (D5): change_7d null -> 0 (4 rows); listed_at null -> age unknown (113 rows), median age fallback 677 days
+
+EXCLUDED: 555 rows
+  HAS_TOKEN_GECKO: 14
+  HAS_TOKEN_MCAP: 144
+  HAS_TOKEN_SYMBOL: 258
+  NAME_KEYWORD:restaking: 1
+  NAME_KEYWORD:staking: 5
+  PRODUCT_CATEGORY:Anchor BTC: 2
+  PRODUCT_CATEGORY:Bridge: 28
+  PRODUCT_CATEGORY:CEX: 42
+  PRODUCT_CATEGORY:Canonical Bridge: 15
+  PRODUCT_CATEGORY:Cross Chain Bridge: 1
+  PRODUCT_CATEGORY:Decentralized BTC: 2
+  PRODUCT_CATEGORY:Liquid Restaking: 3
+  PRODUCT_CATEGORY:Liquid Staking: 38
+  PRODUCT_CATEGORY:Restaked BTC: 2
+
+KEPT: 203 rows
+  confirmed: 151
+  likely: 45
+  needs-check: 7
+
+WATCHLIST: 40/40 covered (missing: none)
+INVARIANTS: total 758 = excluded 555 + kept 203 (OK); kept >= 100 (OK); watchlist fully covered (OK)
+
+BORDERLINE SAMPLES (20, needs-check first, then strongest single signals):
+ 1. cian-yield-layer | CIAN Yield Layer | Yield Aggregator | TVL $280,281,384 | needs-check | S1:name-substring, S2:soft-category:Yield Aggregator
+ 2. hyperbeat-earn | Hyperbeat Earn | Yield Aggregator | TVL $17,615,173 | needs-check | S1:name-substring, S2:soft-category:Yield Aggregator
+ 3. privacy-pools-v1 | Privacy Pools V1 | Privacy | TVL $8,517,742 | needs-check | S1:name-substring, S4:version-marker
+ 4. qearn | Qearn | Staking Pool | TVL $10,991,952 | needs-check | S1:name-substring, S2:soft-category:Staking Pool
+ 5. reti-pooling | Reti Pooling | Staking Pool | TVL $65,254,391 | needs-check | S1:name-substring, S2:soft-category:Staking Pool | ON WATCHLIST
+ 6. rysk-v12 | Rysk V12 | Options Vault | TVL $28,456,225 | needs-check | S2:soft-category:Options Vault, S4:version-marker
+ 7. yieldfi | YieldFi | Yield Aggregator | TVL $10,760,030 | needs-check | S1:name-substring, S2:soft-category:Yield Aggregator
+ 8. aera-v2 | Aera V2 | Onchain Capital Allocator | TVL $40,478,203 | likely | S4:version-marker
+ 9. aera-v3 | Aera V3 | Onchain Capital Allocator | TVL $164,751,329 | likely | S4:version-marker
+10. bdex-v3 | BDEX V3 | Dexs | TVL $30,543,993 | likely | S4:version-marker
+11. bucket-protocol-v2 | Bucket Protocol V2 | CDP | TVL $24,102,761 | likely | S4:version-marker
+12. bulbaswap-v3 | BulbaSwap V3 | Dexs | TVL $7,919,991 | likely | S4:version-marker
+13. metric-v1 | Metric V1 | Dexs | TVL $24,619,534 | likely | S4:version-marker
+14. potatoswap-v2 | PotatoSwap V2 | Dexs | TVL $6,802,013 | likely | S4:version-marker
+15. rocketswap-anubis-v2 | RocketSwap Anubis V2 | Dexs | TVL $350,253,227 | likely | S4:version-marker
+16. royco-v2 | Royco V2 | Yield | TVL $6,436,246 | likely | S4:version-marker
+17. 3f | 3F | Leveraged Farming | TVL $40,368,186 | likely | S2:soft-category:Leveraged Farming
+18. adrastea-validator | Adrastea Validator | Staking Pool | TVL $22,106,682 | likely | S2:soft-category:Staking Pool
+19. arrakis-modular | Arrakis Modular | Liquidity Manager | TVL $48,488,073 | likely | S2:soft-category:Liquidity Manager
+20. b14g | b14g | Restaking | TVL $173,941,404 | likely | S2:soft-category:Restaking | ON WATCHLIST
+
+Notes: reason codes and confidence rules are documented in the header comment of main.ts (D1-D7). needs-check rows need human review before the value model (Tahap 3) trusts them.

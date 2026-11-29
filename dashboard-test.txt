@@ -1,0 +1,105 @@
+Token Radar slot 4 — dashboard test evidence (Tahap 5)
+=========================================================
+
+GATE (from RULES.txt + competition.yaml + vendor/makefun-board.ts buildDossier)
+--------------------------------------------------------------------------------
+- The 64 KB cap is the DOSSIER TEXT: the TOTAL of all dashboard/ source files as
+  packed by buildDossier (a "## Dashboard" block listing every file, then a
+  "## Source" fenced block per file, path order app.css, app.js, data.js,
+  index.html), capped at 65,536 bytes. It is an aggregate cap, NOT per-file.
+- board.json (at /output, outside dashboard/) does NOT count toward it.
+- A file that does not fit whole is cut at its last complete line, so the
+  judge would read a partial source. All 4 files must fit whole.
+- Dashboard caps: <=400 files, <=4 MiB total; no http(s) in attributes/imports.
+- Screenshots: 3-4, <=512 KiB each, long side <=1440, short side >=800 px
+  (screenshots/ is still empty — to be produced in a later tahap).
+
+FILE SIZES vs THE GATE
+----------------------
+  index.html   4,970 bytes
+  app.css      6,529 bytes
+  app.js      33,353 bytes
+  data.js     20,245 bytes
+  --------------------------------
+  raw total   65,097 bytes
+  + dossier overhead (Dashboard block + headings + fences)  338 bytes
+  = dossier text  65,435 bytes  (cap 65,536)  ->  101 bytes UNDER, fits whole.
+
+EMBEDDING STRATEGY (data.js, 20,221 bytes for 203 rows)
+-------------------------------------------------------
+- Rows are compact positional arrays, not objects:
+  [slug, name|null, catIdx, chainIdxs, tvl, chg7d, ageDays, wl, conf,
+   low, mid, high, compIdx]
+- rank is the row index + 1 (rows are in rank order).
+- name is null for 126/203 rows where it equals titlecase(slug); the page
+  derives it (verified: 0 mismatches). 77 names with acronyms/casing
+  (USDD, b14g, CIAN, ...) are stored verbatim.
+- rankScore / launchLikelihood / farmEase are NOT stored: the page recomputes
+  them (D14 port) from a per-category catRate array (32 values from the full
+  758-row snapshot) + meta.medTvl (22,598,710). Verified to match board.json
+  within 0.002 for all 203 rows.
+- change_7d stored rounded to 2 decimals (shown to 1-2 dp); comparables
+  p25/median/p75 stored to 4 decimals. Recomputed low/mid/high match board.json
+  within 0.2% for all 203 rows (rounding tolerance).
+- cats + chains stored as pipe-joined strings (split at load).
+- Farm steps are NOT stored verbatim: the page regenerates them byte-identically
+  from ported playbook templates (D16-D18) + row params (name, primary chain,
+  native asset, deposit tier). Verified byte-identical for all 203 rows.
+- No http(s) strings anywhere in dashboard/ (grep clean). No network, no CDN,
+  no fetch: the page works from file:// with zero subresource requests.
+
+MODEL VERIFICATION (Node, data.js + app.js loaded headless, vs out/board.json)
+------------------------------------------------------------------------------
+rows checked: 203
+FAILURES: 0
+MODEL VERIFICATION: ALL 203 ROWS MATCH board.json
+Checked per row: rank, slug, name, category, chains, tvl, change_7d, age,
+watchlist, confidence, value range low/mid/high, comparables (level/key/n/
+p25/median/p75), regenerated farm steps (byte-identical), plan label/chains/
+assets/cost/cost-breakdown/effort/risks/cadence, confidenceOf (D4) recomputed,
+valuation recomputed (D11, rel. error < 0.2%), rank score/launch/ease
+recomputed (D14, abs. error < 0.002).
+
+BROWSER TEST (file://, headless Chromium 1255, Playwright)
+-----------------------------------------------------------
+URL: file:///home/hatch/workspace/makefun/token-radar-01/repo4/dashboard/index.html
+25/25 checks passed:
+PASS  table rows = 203 (expected 203)
+PASS  count label = 'Showing 203 of 203 rows'
+PASS  sort TVL desc, first row name = 'Sentora Curator'
+PASS  sort rank asc, first row = 'Steakhouse Financial W'
+PASS  search 'steakhouse' -> 1 row(s)
+PASS  count after search = 'Showing 1 of 203 rows'
+PASS  clear search -> 203 rows
+PASS  category filter RWA -> 16 rows
+PASS  confidence filter needs-check -> 7 rows
+PASS  TVL filter >$1B -> 5 rows
+PASS  detail visible after clicking rank 1
+PASS  detail title = '#1 Steakhouse Financial'
+PASS  detail steps = 5
+PASS  detail TVL chart (inline SVG) present
+PASS  detail rendered
+PASS  Esc closes detail
+PASS  detail rank 203 title = '#203 Loopscale Curation'
+PASS  rank 203 TVL chart present
+PASS  Esc closes rank 203 detail
+PASS  ArrowDown moves focus to row 2 (slug=sentora-curator)
+PASS  How-it-works shows backtest MdAPE 91.6%, +6.05%, n=128
+PASS  How-it-works section present
+PASS  no subresource requests (got 0)
+PASS  screenshot saved to dashboard-test.png
+PASS  console/page/request errors = 0
+
+Screenshots: dashboard-test.png (board top, 203 rows), dashboard-detail-1.png
+(rank 1 detail: stats, TVL chart, valuation formula, filter reasons, farm plan).
+
+OPEN ITEMS / DECISIONS
+----------------------
+- TVL chart is a 2-point chart (TVL 7 days ago implied from change_7d, and
+  current TVL). No time series is fabricated. Rows with change_7d null show a
+  single dot + "no 7-day change reported".
+- Value bars use a global log10 scale over all 203 rows' low..high.
+- Screenshots (3-4) are NOT yet produced; screenshots/ is empty. They are
+  needed before buildDossier can run and before submit.
+- Dossier text margin is only 101 bytes. Any later dashboard edit must
+  re-check the size with /tmp/dossier-size.cjs and stay under 65,536.

@@ -1,0 +1,71 @@
+Token Radar slot 4 — valuation stage report (Tahap 3)
+Snapshot: as_of 2026-11-14, 758 protocols, kept 203 rows (filter Tahap 2), median age fallback 677 days, median TVL of kept rows $22,598,710
+
+DATA LIMITS (D8/D9 — read first):
+  FDV/fees and FDV/revenue are UNAVAILABLE: the snapshot has no
+  fees, revenue, volume, yield, APY or audit field at all. They
+  are NOT computed, NOT approximated from outside data, and NOT
+  used in any blend or adjustment. FDV/TVL (mcap_usd as FDV
+  proxy) is the only comparable ratio in this model.
+
+PEER POOL (D8): 128 positive-ratio tokened protocols (mcap_usd > 0 and tvl_usd > 0). Dropped from the 144 mcap rows: 15 with mcap = 0, 1 with mcap < 0 or tvl <= 0. GECKO/SYMBOL tiers excluded (no mcap).
+  Global FDV/TVL: p25 0.0468, median 0.2138, p75 1.0467 (n=128)
+
+MEDIAN FDV/TVL PER CATEGORY (D10, only categories with n >= 5 peers):
+  Basis Trading: n=7 p25 0.2571 median 0.6544 p75 1.0568
+  Bridge: n=6 p25 0.0701 median 0.5567 p75 1.3922
+  CEX: n=9 p25 0.0336 median 0.0748 p75 0.1818
+  Canonical Bridge: n=8 p25 0.3432 median 0.7464 p75 1.3668
+  Dexs: n=11 p25 0.0849 median 0.3424 p75 1.6388
+  Lending: n=15 p25 0.0373 median 0.1324 p75 0.7248
+  Liquid Staking: n=9 p25 0.0324 median 0.0406 p75 0.1857
+  RWA: n=9 p25 0.1399 median 0.2748 p75 0.4145
+  Yield: n=9 p25 0.1206 median 0.1914 p75 0.9995
+  (25 further categories have 1-4 peers and fall back to chain/global; 19 of 53 categories have no positive-ratio peer at all.)
+
+PEER GROUP USED PER KEPT ROW (D10 ladder):
+  category: 82 rows
+  chain: 108 rows
+  global: 13 rows
+
+BACKTEST (D13, leave-one-out on the 128 positive-ratio tokened protocols):
+  n = 128 (peer levels: category 83, chain 43, global 2)
+  MdAPE (median absolute % error) = 91.62%
+  Median signed % error = 6.05% (negative = model undervalues)
+  Within +/-50%: 24/128 (18.8%)
+  Within +/-100%: 78/128 (60.9%)
+
+EXAMPLE ROWS (5, full formula breakdown — D12):
+  1. steakhouse-financial | Steakhouse Financial | Risk Curators | TVL $2,753,981,495 | confirmed | ON WATCHLIST
+     mid = TVL $2,753,981,495 x median 0.1914 [chain:Ethereum n=91, p25 0.0444, p75 1.0500] x growth 0.978 x age 0.999 x chains 1.20 x conf 1.00 = $618,198,138 (low $143,516,479, high $3,391,257,390)
+     rank score 0.3034 = value_norm 1.0000 x launch 0.6069 x farm 0.5000
+  2. armitage-by-wintermute | Armitage by Wintermute | Risk Curators | TVL $103,480,212 | confirmed | ON WATCHLIST
+     mid = TVL $103,480,212 x median 0.1914 [chain:Ethereum n=91, p25 0.0444, p75 1.0500] x growth 1.058 x age 0.933 x chains 1.00 x conf 1.00 = $19,536,794 (low $4,535,523, high $107,173,240)
+     rank score 0.1212 = value_norm 0.5159 x launch 0.5402 x farm 0.4348
+  3. 3f | 3F | Leveraged Farming | TVL $40,368,186 | likely
+     mid = TVL $40,368,186 x median 0.1914 [chain:Ethereum n=91, p25 0.0444, p75 1.0500] x growth 1.000 x age 0.932 x chains 1.00 x conf 0.95 = $6,835,857 (low $1,586,964, high $37,499,547)
+     rank score 0.1062 = value_norm 0.3687 x launch 0.5366 x farm 0.5370
+  4. figure-markets-exchange | Figure Markets Exchange | OTC Marketplace | TVL $131,265,792 | confirmed
+     mid = TVL $131,265,792 x median 0.2138 [global:all n=128, p25 0.0468, p75 1.0467] x growth 1.023 x age 0.987 x chains 1.00 x conf 1.00 = $28,320,691 (low $6,197,625, high $138,653,975)
+     rank score 0.1362 = value_norm 0.5679 x launch 0.5866 x farm 0.4090
+  5. cian-yield-layer | CIAN Yield Layer | Yield Aggregator | TVL $280,281,384 | needs-check
+     mid = TVL $280,281,384 x median 0.1914 [chain:Ethereum n=91, p25 0.0444, p75 1.0500] x growth 1.047 x age 1.033 x chains 1.20 x conf 0.85 = $59,146,873 (low $13,731,117, high $324,462,753)
+     rank score 0.2754 = value_norm 0.6711 x launch 0.5648 x farm 0.7266
+
+RANK SCORE (D14) = value_norm x launch_likelihood x farm_ease:
+  value_norm: log10 min-max of implied_mid across kept rows, floored 0.05.
+  launch_likelihood = 0.4*age_c + 0.3*conf_c + 0.3*cat_rate;
+    age_c = 0.5 + 0.5*min(age,1095)/1095; conf_c = confirmed 1.00 / likely 0.85 / needs-check 0.60;
+    cat_rate = MCAP-tier protocols in category / all protocols in category (null category -> global rate).
+  farm_ease = 0.5*chains_c + 0.5*tvl_c; chains_c = min(chains,5)/5;
+    tvl_c = 1 - min(|log10(tvl) - log10(median kept TVL)| / 2, 1).
+  Distribution over 203 kept rows: min 0.0119, median 0.1134, max 0.4358
+  Top 5 by rank score:
+    bitfi-basis | rank score 0.4358 | implied mid $153,973,764 | confirmed
+    plume-vaults | rank score 0.3508 | implied mid $66,586,139 | likely | ON WATCHLIST
+    upshift | rank score 0.3365 | implied mid $127,851,926 | confirmed | ON WATCHLIST
+    ember | rank score 0.3152 | implied mid $27,276,877 | confirmed | ON WATCHLIST
+    veda | rank score 0.3139 | implied mid $334,425,756 | confirmed | ON WATCHLIST
+
+INVARIANTS: valued rows 203 (all 203 kept rows valued: OK); no NaN/null/non-finite in any valuation or backtest number (OK); backtest computed (OK); implied values are positive integers with low <= mid <= high (checked in validation).
+Notes: adjustments and peer-group rules are documented in the header comment of main.ts (D8-D15). FDV/fees and FDV/revenue are unavailable by construction of the snapshot, not by omission.

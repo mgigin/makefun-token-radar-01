@@ -1,0 +1,33 @@
+Token Radar slot 4 — dashboard verification Tahap 6 (file://, headless Chromium 1255, 1440x900)
+URL: file:///home/hatch/workspace/makefun/token-radar-01/repo4/dashboard/index.html
+board.json: 203 rows
+
+PASS  table rows = 203 (expected 203)
+PASS  count label = 'Showing 203 of 203 rows'
+PASS  no empty table cells / missing parts (0 problems)
+PASS  category options = 32 (board.json: 32)
+PASS  chain options = 117 (board.json: 117)
+PASS  dashboard model matches board.json: 203/203 rows checked, 0 mismatches
+PASS  sort all 8 columns asc+desc monotonic
+PASS  search 'steakhouse' -> 1 row(s)
+PASS  search 'rwa' -> 16 rows (expected 16)
+PASS  clear search -> 203 rows
+PASS  category filter RWA -> 16 rows (expected 16)
+PASS  confidence filter needs-check -> 7 rows (expected 7)
+PASS  TVL filter >$1B -> 5 rows (expected 5)
+PASS  chain filter Ethereum -> 100 rows (expected 100)
+PASS  filter matrix: all 32 categories, 117 chains, 5 TVL buckets, 3 confidences, combo, empty state (0 problems)
+PASS  detail views: opened 203/203, closed 203/203, 0 problems
+PASS  edge rows in board: change_7d null = 2, age null = 7
+PASS  detail estate-protocol (chg null) shows 'no 7-day change reported'
+PASS  detail swan-dao (chg null) shows 'no 7-day change reported'
+PASS  detail defi-saver-asset-management (age null) shows 'not reported'
+PASS  detail lightning-network (age null) shows 'not reported'
+PASS  keyboard Enter opens rank 1 detail
+PASS  keyboard Esc closes detail
+PASS  ArrowDown moves focus to row 2 (slug=sentora-curator)
+PASS  How-it-works shows backtest MdAPE 91.6%, +6.05%, n=128
+PASS  no subresource requests (got 0)
+PASS  console/page/request errors = 0
+
+27/27 checks passed.
