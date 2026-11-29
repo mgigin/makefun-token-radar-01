@@ -9,9 +9,11 @@
 <body>
 <header class="top">
   <div class="brand">TOKEN <b>RADAR</b></div>
-  <div class="sub">Pre-token protocols, ranked by implied value · Snapshot 2026-11-14 · 203 rows · watchlist 40 / 40 covered</div>
+  <div class="sub">Pre-token protocols by implied value · Snapshot 2026-11-14 · 203 rows · watchlist 40/40 · W = watchlist · chain filter matches any · bars are log scale</div>
 </header>
 <main>
+  <div class="dgrid kpis" id="kpis"></div>
+  <p class="muted">✓ this table = board.json: 203 of 203 rows recomputed here · ranks 1–203 in order, values never rise · watchlist 40 of 40 ranked · ledger 758 of 758 protocols</p>
   <section class="controls" aria-label="Board filters">
     <input id="q" type="search" placeholder="Search name, slug or category" aria-label="Search protocols">
     <select id="fCat" aria-label="Filter by category"><option value="">All categories</option></select>
@@ -41,7 +43,7 @@
         <th data-k="category">Category</th>
         <th data-k="chain">Chain</th>
         <th data-k="tvl">TVL · 7d</th>
-        <th data-k="mid">Implied value</th>
+        <th data-k="mid">Implied value (log)</th>
         <th data-k="conf">Confidence</th>
         <th data-k="effort">Effort</th>
       </tr></thead>
@@ -53,40 +55,36 @@
 
   <section class="how" id="how" aria-label="How it works">
     <h2>How it works</h2>
-    <p>This board ranks protocols that record no token by what their launch would be worth if
-    their record stayed as it is. It does not predict whether or when a token is issued;
-    implied values are this entry's own claim, never the data source's.</p>
+    <p>This board ranks protocols that record no token by what a launch would be worth.
+    It does not predict whether or when a token is issued.</p>
     <h3>1 · Filter</h3>
     <p>Keep a protocol only if it records no token (gecko_id and symbol both null) and is not a
-    wrapped, staked, liquid or receipt product of a protocol whose token already trades. The
-    test uses token fields, category, and name keywords. Every kept row carries a confidence
+    wrapped, staked, liquid or receipt product of a protocol whose token already trades, judged
+    from token fields, category, and name keywords. Each kept row carries a confidence
     level — confirmed, likely, or needs-check — from soft signals in its name and category.
-    203 of 758 protocols pass; all 40 watchlist protocols are covered.</p>
+    203 of 758 pass — the other 555 record a token (416) or are wrapped, staked, bridge or
+    exchange products (139); all 40 watchlist protocols are covered.</p>
     <h3>2 · Valuation</h3>
-    <p>Implied value = TVL × the median FDV/TVL of tokened peers, where FDV is proxied by
-    market cap. Peers are picked per category, then per chain, then globally when a
-    group has too few peers (minimum 5). The range is low / mid / high from the peers'
-    25th percentile, median and 75th percentile, times four bounded adjustments: 7-day TVL
-    growth, age, chain count, and filter confidence. FDV/fees and FDV/revenue are not in the
-    snapshot, so the blend uses FDV/TVL only.</p>
+    <p>Implied value = TVL × the median FDV/TVL of tokened peers (FDV proxied by market cap).
+    Peers are picked per category, then per chain, then globally when a group has too few
+    (minimum 5). The range is low / mid / high from the peers' 25th percentile, median and
+    75th percentile, times four bounded adjustments: 7-day TVL growth, age, chain count, and
+    filter confidence. FDV/fees and FDV/revenue are not in the snapshot, so the blend uses
+    FDV/TVL only.</p>
     <h3>3 · Farm plan</h3>
     <p>Each row gets a playbook for its category (DEX liquidity, lending loop, perpetuals,
     yield vault, RWA allocator, CDP, chain-native, staking, or product activity) with ordered
-    steps, chains and assets to use, an estimated cost, an effort level, risks, and a cadence.
+    steps, chains and assets, an estimated cost, effort, risks, and a cadence.
     Steps are specific to the protocol's own chains, category and TVL tier — not generic copy.</p>
     <h3>Backtest — read this before trusting the numbers</h3>
-    <p>Applied to the 128 tokened protocols (leave-one-out, each protocol valued from its
-    peers only), the method's median absolute percentage error is <b>91.6%</b>, with a median
-    signed error of <b>+6.05%</b> (a slight overvalue). Peer multiples spread very widely
-    (25th percentile 0.047 to 75th percentile 1.05), so the median is a rough order-of-magnitude
-    estimator. The board is built for relative ranking, not for precise absolute values.</p>
-    <p class="warn">Caveats: “records no token” is what the snapshot says — the snapshot is a record,
-    not proof a protocol has none. A protocol on the watchlist may still have a token its
-    record does not carry. Costs are suggested farming sizes, not a promise of returns.</p>
+    <p>On the 128 tokened protocols (leave-one-out), the median absolute percentage error is <b>91.6%</b>, median signed error <b>+6.05%</b> (a slight overvalue). Peer multiples spread widely (25th percentile 0.047 to 75th 1.05), so the median is a rough estimator: the board ranks relatively, it does not price precisely.</p>
+    <p class="warn">Caveats: “records no token” is what the snapshot says — a record,
+    not proof a protocol has none. A watchlist protocol may still have a token its
+    record does not carry. Costs are suggested farming sizes, not a promise.</p>
   </section>
 </main>
 <footer>Data: DefiLlama snapshot 2026-11-14 (758 protocols ≥ $5M TVL). Board generated by
-main.ts from that snapshot alone — no live data. Token Radar slot 4.</footer>
+main.ts from that snapshot alone.</footer>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,7 +1,6 @@
 "use strict";
-/* Token Radar slot 4 dashboard. Data: window.RADAR (data.js) from out/board.json.
-   Model (D4/D11/D16-D18) ported from main.ts; verified vs board.json (dashboard-test.txt).
-   No network, no CDN, no external URLs. */
+/* Token Radar dashboard. Data: window.RADAR (data.js) from out/board.json.
+   Model (D4/D11/D16-D18, D23) ported from main.ts. No network, no CDN. */
 const D = window.RADAR;
 D.cats = D.cats.split("|"); D.chains = D.chains.split("|"); // stored pipe-joined to save bytes
 const CONF = ["confirmed", "likely", "needs-check"];
@@ -48,6 +47,7 @@ const CONF_LAUNCH = { confirmed: 1, likely: 0.85, "needs-check": 0.6 };
     r.rankScore = valueNorm * launch * ease;
   });
 })();
+const MAXSCORE = Math.max.apply(null, ROWS.map(function (r) { return r.rankScore; }));
 
 /* formatting */
 function fmt(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
@@ -107,23 +107,27 @@ const PLAYBOOK_CADENCE = { "dex": "Weekly: check impermanent loss, pool volume a
   "chain": "Weekly: one set of transactions per week for four weeks.",
   staking: "Weekly: check rewards; monthly: compound back into the stake.",
   activity: "Weekly: repeat the core action; monthly: review the activity log." };
+/* D23: estimated active work to run a playbook once (an estimate, not measured data). */
+const PLAYBOOK_TIME = { "dex": "~1 hr", lending: "~45 min", perps: "~1 hr",
+  "yld": "~30 min", "rwa": "~1-2 hrs", "cdp": "~45 min",
+  "chain": "~2 hrs / 4 wks", staking: "~30 min", activity: "~1 hr / 4 wks" };
 const PLAYBOOK_RISKS = { "dex": ["Impermanent loss if the volatile side moves sharply.",
-    "Smart-contract risk in the pool and the router."],
-  lending: ["Liquidation if the collateral falls and the health factor drops.",
+    "Smart-contract risk in the pool and router."],
+  lending: ["Liquidation if collateral falls and the health factor drops.",
     "Borrow rates can rise faster than supply yield."],
-  perps: ["Leverage magnifies losses; a stop-loss can slip in a fast move.",
-    "Funding rates can turn against you for days at a time."],
+  perps: ["Leverage magnifies losses; stops can slip in a fast move.",
+    "Funding can turn against you for days at a time."],
   "yld": ["The vault's strategy can change; yield is not guaranteed.",
-    "Underlying risk is stacked: the vault plus each protocol it routes to."],
+    "Risk stacks: the vault plus each protocol it routes to."],
   "rwa": ["Redemption may be gated or delayed by the lockup.",
-    "Off-chain assets depend on the issuer's reporting being accurate."],
+    "Off-chain assets depend on the issuer's reporting."],
   "cdp": ["Liquidation if the collateral ratio falls below the minimum.",
     "The minted stablecoin can depeg from $1."],
   "chain": ["Bridge risk on the way in and out.", "A new chain's apps can be unaudited."],
   staking: ["Slashing or validator downtime cuts rewards.",
-    "Unbonding locks funds for the unbonding period."],
-  activity: ["The product may change its rewards without notice.",
-    "Smart-contract risk in the protocol's core contracts."] };
+    "Unbonding locks funds for a period."],
+  activity: ["Rewards may change without notice.",
+    "Smart-contract risk in the core contracts."] };
 const PLAYBOOK_ASSETS = { "dex": function (c) { return [c.native, "USDC"]; },
   lending: function (c) { return [c.native, "USDC"]; },
   perps: function () { return ["USDC"]; },
@@ -156,14 +160,14 @@ const PLAYBOOK_STEPS = {
     function (c) { return "Bridge " + money(c.deposit) + " of USDC plus " + money(20) + " of " + c.native + " for gas to " + c.primary + ", then open " + c.name + "'s swap page."; },
     function (c) { return "Swap half of the USDC into " + c.native + " so you hold both sides of the " + c.name + " pool."; },
     function (c) { return "Add both assets as liquidity to " + c.name + "'s deepest pool on " + c.primary + " and keep the LP receipt in your wallet."; },
-    function (c) { return "If " + c.name + " offers staking or a gauge for the LP receipt, stake it there; otherwise simply hold the receipt."; },
+    function (c) { return "If " + c.name + " offers staking or a gauge for the LP receipt, stake it there; otherwise hold the receipt."; },
     function (c) { return "Check the position weekly: impermanent loss, pool volume and your share of fees, and top up only when volume is rising."; },
     function (c) { return "Compound claimed fees back into the pool once a month, and exit in tranches if the pool's TVL falls three weeks in a row."; }
   ],
   lending: [
     function (c) { return "Deposit " + money(c.deposit) + " of USDC as supply collateral into " + c.name + " on " + c.primary + "; confirm the supply receipt in your wallet."; },
     function (c) { return "Borrow " + money(c.deposit * 0.4) + " of " + c.native + " against the deposit at a loan-to-value below 50 percent."; },
-    function (c) { return "Re-supply the borrowed " + c.native + " into " + c.name + " to loop the position once, no more, keeping the health factor above 2."; },
+    function (c) { return "Re-supply the borrowed " + c.native + " into " + c.name + " to loop once, no more; keep the health factor above 2."; },
     function (c) { return "Check the health factor and the borrow rate every week; repay part of the loan if the factor drops under 1.8."; },
     function (c) { return "Harvest any supply rewards weekly and re-supply them instead of selling them."; },
     function (c) { return "Unwind in reverse when you exit: repay the loan first, then withdraw the deposit."; }
@@ -178,7 +182,7 @@ const PLAYBOOK_STEPS = {
   ],
   "yld": [
     function (c) { return "Deposit " + money(c.deposit) + " of USDC into " + c.name + "'s highest-TVL vault on " + c.primary + "; confirm the vault share token in your wallet."; },
-    function (c) { return "Read the vault's strategy note and note which underlying protocols it routes to before adding more."; },
+    function (c) { return "Read the vault's strategy note and which protocols it routes to before adding more."; },
     function (c) { return "Harvest rewards weekly and compound them back into the same vault while its 7-day TVL is not falling."; },
     function (c) { return "Compare the vault's yield with the same category's median each month; rotate to a better vault only after two weak months."; },
     function (c) { return "Set a calendar reminder to review the vault's strategy changes and withdraw if the strategy changes without notice."; }
@@ -251,7 +255,7 @@ function derivePlan(r) {
   return { playbook: playbook, label: PLAYBOOK_LABEL[playbook],
     chains: r.chains.slice(0, 3), assets: assets, cost: cost,
     costBreakdown: costBreakdown, effort: effort, risks: risks.slice(0, 5),
-    cadence: cadence, steps: steps };
+    cadence: cadence, time: PLAYBOOK_TIME[playbook], steps: steps };
 }
 
 /* filter confidence, soft signals (D4, ported from main.ts) */
@@ -350,7 +354,7 @@ function valueBarInner(r) {
     '<span class="vmid" style="left:' + m + '%"></span>';
 }
 function valueBar(r) {
-  return '<span class="vbar" title="low ' + fmt(r.low) + ' — high ' + fmt(r.high) + '">' +
+  return '<span class="vbar">' +
     valueBarInner(r) + '</span>' +
     '<span class="vmid-txt">' + fmtShort(r.mid) + '</span>';
 }
@@ -359,8 +363,10 @@ function valueBar(r) {
 function rowHtml(r) {
   const chg = r.chg === null ? '<span class="muted">n/a</span>' :
     '<span class="' + (r.chg >= 0 ? "up" : "down") + '">' + (r.chg >= 0 ? "+" : "") + r.chg.toFixed(1) + '%</span>';
-  const chainCell = esc(r.chains[0] || "") +
-    (r.chains.length > 1 ? ' <span class="muted">+' + (r.chains.length - 1) + '</span>' : "");
+  const cc = state.chain && r.chains.indexOf(state.chain) > 0 ?
+    [state.chain].concat(r.chains.filter(function (c) { return c !== state.chain; })) : r.chains;
+  const chainCell = esc(cc[0] || "") +
+    (cc.length > 1 ? ' <span class="muted">+' + (cc.length - 1) + '</span>' : "");
   return '<tr tabindex="0" data-slug="' + esc(r.slug) + '" aria-label="' + esc(r.name) + ', rank ' + r.rank + '">' +
     '<td class="num">' + r.rank + '</td>' +
     '<td><span class="nm">' + esc(r.name) + '</span>' +
@@ -385,30 +391,22 @@ function renderTable() {
   });
 }
 
-/* TVL chart (inline SVG, 2 points from TVL + change_7d only) */
-function tvlChart(r) {
-  const W = 520, H = 150, PL = 8, PR = 8, PT = 26, PB = 30;
-  if (r.chg === null) {
-    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="TVL chart: no 7-day change reported">' +
-      '<circle cx="' + (W / 2) + '" cy="' + (H / 2 - 10) + '" r="5" class="dot"/>' +
-      '<text x="' + (W / 2) + '" y="' + (H / 2 + 24) + '" class="clab" text-anchor="middle">TVL ' + fmt(r.tvl) + ' — no 7-day change reported in the snapshot</text></svg>';
-  }
-  const prev = r.tvl / (1 + r.chg / 100);
-  const lo = Math.min(prev, r.tvl), hi = Math.max(prev, r.tvl);
-  const span = hi - lo || hi * 0.01 || 1;
-  const y = function (v) { return PT + (H - PT - PB) * (1 - (v - lo + span * 0.15) / (span * 1.3)); };
-  const x1 = 60, x2 = W - 60, y1 = y(prev), y2 = y(r.tvl);
-  const up = r.chg >= 0;
-  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="TVL chart: ' + fmt(prev) + ' seven days ago, ' + fmt(r.tvl) + ' today">' +
-    '<line x1="' + x1 + '" y1="' + y1.toFixed(1) + '" x2="' + x2 + '" y2="' + y2.toFixed(1) + '" class="cline ' + (up ? "up" : "down") + '"/>' +
-    '<circle cx="' + x1 + '" cy="' + y1.toFixed(1) + '" r="5" class="dot"/>' +
-    '<circle cx="' + x2 + '" cy="' + y2.toFixed(1) + '" r="5" class="dot"/>' +
-    '<text x="' + x1 + '" y="' + (y1 - 12).toFixed(1) + '" class="clab" text-anchor="middle">' + fmtShort(prev) + '</text>' +
-    '<text x="' + x2 + '" y="' + (y2 - 12).toFixed(1) + '" class="clab" text-anchor="middle">' + fmtShort(r.tvl) + '</text>' +
-    '<text x="' + x1 + '" y="' + (H - 8) + '" class="caxis" text-anchor="middle">7 days ago</text>' +
-    '<text x="' + x2 + '" y="' + (H - 8) + '" class="caxis" text-anchor="middle">today</text>' +
-    '<text x="' + (W / 2) + '" y="' + (H - 8) + '" class="caxis" text-anchor="middle">' +
-    (up ? "+" : "") + r.chg.toFixed(1) + '% in 7 days (implied from change_7d)</text></svg>';
+/* value-range chart (inline SVG, log scale over all rows' low..high).
+   The band is the peer interquartile range (low..high); the gold tick is mid. */
+function rangeChart(r) {
+  const W = 520, H = 130, x0 = 30, x1 = W - 30, yB = 60;
+  const X = function (v) { return x0 + (pct(v) / 100) * (x1 - x0); };
+  const a = X(r.low), b = X(r.high), m = X(r.mid);
+  const chgTxt = r.chg === null ? "no 7-day change reported" :
+    (r.chg >= 0 ? "+" : "") + r.chg.toFixed(1) + "% in 7 days";
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Implied value range">' +
+    '<line x1="' + x0 + '" y1="' + yB + '" x2="' + x1 + '" y2="' + yB + '" stroke="#2e3945" stroke-width="8"/>' +
+    '<line x1="' + a.toFixed(1) + '" y1="' + yB + '" x2="' + b.toFixed(1) + '" y2="' + yB + '" stroke="#6cb6ff" stroke-width="8" opacity="0.55"/>' +
+    '<line x1="' + m.toFixed(1) + '" y1="' + (yB - 10) + '" x2="' + m.toFixed(1) + '" y2="' + (yB + 10) + '" stroke="#e8b64c" stroke-width="2"/>' +
+    '<text x="' + m.toFixed(1) + '" y="' + (yB - 20) + '" class="clab" text-anchor="middle">Mid ' + fmtShort(r.mid) + '</text>' +
+    '<text x="' + a.toFixed(1) + '" y="' + (yB + 26) + '" class="clab" text-anchor="start">Low ' + fmtShort(r.low) + '</text>' +
+    '<text x="' + b.toFixed(1) + '" y="' + (yB + 44) + '" class="clab" text-anchor="end">High ' + fmtShort(r.high) + '</text>' +
+    '<text x="' + (W / 2) + '" y="' + (H - 8) + '" class="caxis" text-anchor="middle">TVL ' + fmt(r.tvl) + ' · ' + chgTxt + ' · band = peer p25–p75</text></svg>';
 }
 
 /* detail view */
@@ -431,31 +429,29 @@ function openDetail(slug) {
     '<div class="stat"><span class="k">TVL</span><span class="v">' + fmt(r.tvl) + '</span></div>' +
     '<div class="stat"><span class="k">7-day change</span><span class="v">' + (r.chg === null ? "n/a" : (r.chg >= 0 ? "+" : "") + r.chg.toFixed(2) + "%") + '</span></div>' +
     '<div class="stat"><span class="k">Age</span><span class="v">' + listed + '</span></div>' +
-    '<div class="stat"><span class="k">Rank score</span><span class="v">' + r.rankScore.toFixed(4) + '</span></div>' +
-    '<div class="stat"><span class="k">Launch likelihood</span><span class="v">' + r.launch.toFixed(2) + '</span></div>' +
-    '<div class="stat"><span class="k">Farm ease</span><span class="v">' + r.ease.toFixed(2) + '</span></div>' +
+    '<div class="stat"><span class="k">Rank score</span><span class="v">' + r.rankScore.toFixed(2) + ' / ' + MAXSCORE.toFixed(2) + '</span></div>' +
+    '<div class="stat"><span class="k">Launch likelihood</span><span class="v">' + Math.round(r.launch * 100) + '%</span></div>' +
+    '<div class="stat"><span class="k">Farm ease</span><span class="v">' + Math.round(r.ease * 100) + '%</span></div>' +
     '</div>' +
-    '<h3>TVL — last 7 days</h3>' + tvlChart(r) +
+    '<h3>Implied value — range (log scale)</h3>' + rangeChart(r) +
     '<h3>Implied value</h3>' +
     '<div class="valrow"><span>Low <b>' + fmt(r.low) + '</b></span><span>Mid <b>' + fmt(r.mid) + '</b></span><span>High <b>' + fmt(r.high) + '</b></span></div>' +
-    '<div class="vbar big">' + valueBarInner(r) + '</div>' +
     '<p class="formula">TVL ' + fmt(r.tvl) + ' × median FDV/TVL ' + r.comp.med.toFixed(4) +
     ' [' + r.comp.level + ': ' + esc(r.comp.key) + ', n=' + r.comp.n +
     ', p25 ' + r.comp.p25.toFixed(4) + ', p75 ' + r.comp.p75.toFixed(4) + ']' +
     ' × growth ' + v.adj.growth.toFixed(3) + ' × age ' + v.adj.age.toFixed(3) +
     ' × chains ' + v.adj.chains.toFixed(2) + ' × confidence ' + v.adj.confidence.toFixed(2) +
     ' = <b>' + fmt(r.mid) + '</b></p>' +
-    '<p class="muted">Comparables are tokened protocols (FDV proxied by market cap). ' +
-    'The peer group falls back from category to chain to global when a category has too few peers. ' +
-    'FDV/fees and FDV/revenue are not in the snapshot, so the blend uses FDV/TVL only.</p>' +
+    '<p class="muted">Comparables are tokened protocols (FDV proxied by market cap); peers fall back category → chain → global when a group has too few.</p>' +
     '<h3>Why it passed the filter</h3>' +
-    '<ul><li>Records no token in the snapshot (gecko_id and symbol both null). The snapshot is a record, not proof a protocol has no token.</li>' +
+    '<ul><li>Records no token in the snapshot (gecko_id and symbol both null) — a record, not proof.</li>' +
     '<li>Not a wrapped, staked, liquid or receipt product of a protocol whose token trades.</li>' +
     '<li>Confidence <b>' + r.conf + '</b> — soft signals: ' + sig + '.</li>' +
     (r.wl ? '<li>On the house watchlist (40 protocols).</li>' : "") + '</ul>' +
     '<h3>Farm plan — ' + esc(p.label) + '</h3>' +
     '<div class="planmeta"><span>Cost <b>' + esc(p.costBreakdown) + '</b></span>' +
     '<span>Effort <b>' + p.effort + '</b></span>' +
+    '<span>Time <b>' + esc(p.time) + '</b></span>' +
     '<span>Cadence <b>' + esc(p.cadence) + '</b></span>' +
     '<span>Chains <b>' + p.chains.map(esc).join(", ") + '</b></span>' +
     '<span>Assets <b>' + p.assets.map(esc).join(", ") + '</b></span></div>' +
@@ -517,6 +513,11 @@ if (typeof document !== "undefined") {
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !document.getElementById("detail").hidden) closeDetail();
     });
+    var kpi = [["Ranked", "" + ROWS.length],
+      ["Watchlist", ROWS.filter(function (r) { return r.wl; }).length + " / 40"],
+      ["FDV/TVL med", D.comps.filter(function (c) { return c[0] === 2; })[0][4].toFixed(2)],
+      ["MdAPE", "91.6%"]];
+    document.getElementById("kpis").innerHTML = kpi.map(function (s) { return '<div class="stat"><span class="k">' + s[0] + '</span><span class="v">' + s[1] + '</span></div>'; }).join("");
     renderTable();
   });
 }

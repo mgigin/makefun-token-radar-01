@@ -1,4 +1,4 @@
-/* Token Radar slot 4 — dark financial terminal. Sharp type, restrained color. */:root {
+/* Token Radar — dark terminal. */:root {
   --bg: #0b0f13; --panel: #10161d; --panel2: #0e1319; --line: #232c35; --line2: #2e3945;
   --tx: #d5dee6; --mut: #8296a5; --dim: #5b6b7a;
   --acc: #e8b64c; --up: #3fb97f; --down: #e5534b; --info: #6cb6ff;
@@ -50,7 +50,6 @@ tbody tr:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .vfill { position: absolute; top: 0; height: 100%; background: var(--info); opacity: .55; }
 .vmid { position: absolute; top: -2px; width: 2px; height: calc(100% + 4px); background: var(--acc); }
 .vmid-txt { font-family: var(--mono); font-size: 12.5px; }
-.vbar.big { width: 100%; height: 10px; margin: 6px 0 2px; }
 .empty { color: var(--mut); text-align: center; padding: 28px 10px; }
 /* detail */
 #detail { border: 1px solid var(--line2); background: var(--panel); margin: 16px 0; padding: 18px 20px; }
@@ -79,9 +78,6 @@ tbody tr:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .steps li { margin: 6px 0; }
 .chart { width: 100%; max-width: 560px; height: auto; display: block; background: var(--panel2);
   border: 1px solid var(--line); }
-.chart .cline { stroke-width: 2; fill: none; }
-.chart .cline.up { stroke: var(--up); } .chart .cline.down { stroke: var(--down); }
-.chart .dot { fill: var(--acc); }
 .chart .clab { fill: var(--tx); font: 600 12px var(--mono); }
 .chart .caxis { fill: var(--mut); font: 11px var(--sans); }
 /* how it works */
