@@ -1,6 +1,6 @@
 Token Radar slot 4 — farm-plan stage report (Tahap 4)
 Snapshot: as_of 2026-11-14, 758 protocols, board 203 rows, watchlist 40/40 covered
-Board file: 503,839 bytes (gate cap 8 MiB)
+Board file: 504,973 bytes (gate cap 8 MiB)
 
 PLAYBOOKS PER CATEGORY (D16):
   activity (Product activity): 11 rows; categories: CeDeFi, Crypto Card Issuer, Governance Incentives, Indexes, Insurance, OTC Marketplace, Payments, Prediction Market, Privacy
@@ -25,8 +25,8 @@ EXAMPLE PLANS (3):
   playbook: rwa-allocator (RWA / allocator vault)
   chains: Arbitrum, Arc, Base | assets: USDC
   cost: ≈$2,003 total: $2,000 deposit + ~$3 gas across 5 transactions on Arbitrum.
-  effort: med | cadence: Monthly: check the net asset value and allocation reports.
-  risks: Redemption may be gated or delayed by the lockup. | Off-chain assets depend on the issuer's reporting being accurate.
+  effort: med | cadence: Monthly: check the net asset value and allocation reports. | time: ~1-2 hrs
+  risks: Redemption may be gated or delayed by the lockup. | Off-chain assets depend on the issuer's reporting.
   steps (5):
     1. Check whether Steakhouse Financial on Arbitrum requires KYC or an allowlist, and complete it before depositing anything.
     2. Deposit $2,000 of USDC into Steakhouse Financial's vault; keep the receipt token and the deposit confirmation.
@@ -39,8 +39,8 @@ EXAMPLE PLANS (3):
   playbook: rwa-allocator (RWA / allocator vault)
   chains: Ethereum | assets: USDC
   cost: ≈$1,040 total: $1,000 deposit + ~$40 gas across 5 transactions on Ethereum.
-  effort: low | cadence: Monthly: check the net asset value and allocation reports.
-  risks: Redemption may be gated or delayed by the lockup. | Off-chain assets depend on the issuer's reporting being accurate. | Young protocol: less than 6 months of track record. | Single-chain exposure.
+  effort: low | cadence: Monthly: check the net asset value and allocation reports. | time: ~1-2 hrs
+  risks: Redemption may be gated or delayed by the lockup. | Off-chain assets depend on the issuer's reporting. | Young protocol: less than 6 months of track record. | Single-chain exposure.
   steps (5):
     1. Check whether Armitage by Wintermute on Ethereum requires KYC or an allowlist, and complete it before depositing anything.
     2. Deposit $1,000 of USDC into Armitage by Wintermute's vault; keep the receipt token and the deposit confirmation.
@@ -53,11 +53,11 @@ EXAMPLE PLANS (3):
   playbook: yield-vault (Yield vault)
   chains: Arbitrum, Base, Binance | assets: USDC
   cost: ≈$2,003 total: $2,000 deposit + ~$3 gas across 5 transactions on Arbitrum.
-  effort: high | cadence: Weekly: harvest and compound; monthly: compare the vault with its category.
-  risks: The vault's strategy can change; yield is not guaranteed. | Underlying risk is stacked: the vault plus each protocol it routes to. | Record ambiguity: the snapshot cannot prove this protocol has no token.
+  effort: high | cadence: Weekly: harvest and compound; monthly: compare the vault with its category. | time: ~30 min
+  risks: The vault's strategy can change; yield is not guaranteed. | Risk stacks: the vault plus each protocol it routes to. | Record ambiguity: the snapshot cannot prove this protocol has no token.
   steps (5):
     1. Deposit $2,000 of USDC into CIAN Yield Layer's highest-TVL vault on Arbitrum; confirm the vault share token in your wallet.
-    2. Read the vault's strategy note and note which underlying protocols it routes to before adding more.
+    2. Read the vault's strategy note and which protocols it routes to before adding more.
     3. Harvest rewards weekly and compound them back into the same vault while its 7-day TVL is not falling.
     4. Compare the vault's yield with the same category's median each month; rotate to a better vault only after two weak months.
     5. Set a calendar reminder to review the vault's strategy changes and withdraw if the strategy changes without notice.

@@ -276,14 +276,38 @@
 //      a dashboard edit and the dossier is deterministic across runs.
 //      This stage only reads the repo, so it works when the repo is
 //      read-only.
+// D23. FARM TIME (Tahap 7): criterion 3 wants a concrete plan (cost +
+//      time), and v3 shows per-step time while slot 4 showed cost only.
+//      Each playbook now carries an estimated active time to run it
+//      once (PLAYBOOK_TIME, same table in dashboard/app.js, rendered
+//      in the plan meta as "Time ~X active work"). It is an ESTIMATE
+//      from the playbook's step count, not measured data, and it is
+//      labelled as such in the dashboard. Steps themselves are
+//      unchanged (still 20-600 chars, still byte-identical between
+//      main.ts and app.js); the time lives in the plan object only.
+// D24. GRADER PATHS (Tahap 7): slot 4 was REJECTED on run_completes — the
+//      program exited 1 in the grader because the input default was
+//      ../kit/input/snapshot.json, which does not exist there (the kit is
+//      not in the repo; the sealed input is mounted at /input). The grader
+//      runs `node /bot/main.ts` with cwd /, repo read-only at /bot, input
+//      at /input (MAKEFUN_INPUT_DIR), output at /output
+//      (MAKEFUN_OUTPUT_DIR), no network, 120 s. So the snapshot is resolved
+//      --input, then MAKEFUN_INPUT_DIR, then the literal /input mount, and
+//      only local dev falls back to the kit copy next to the repo; each
+//      candidate may be a file or a directory holding snapshot.json. Every
+//      output goes to MAKEFUN_OUTPUT_DIR (or /output); when it is set, the
+//      reports default there too and the program never attempts a write
+//      into the repo. Nothing depends on cwd.
 // ---------------------------------------------------------------------------
 
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -423,6 +447,29 @@ const VERSION_MARKER_RE = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
 
 // --- Argument parsing ---
 
+/** D24: resolve the snapshot --input, then MAKEFUN_INPUT_DIR, then the
+ *  literal /input mount, then the kit copy next to the repo (local dev
+ *  only). A candidate may be a file or a directory holding snapshot.json. */
+function resolveSnapshotInput(here: string, arg: string): string {
+  const candidates: string[] = [];
+  if (arg) candidates.push(arg);
+  if (process.env.MAKEFUN_INPUT_DIR) {
+    candidates.push(process.env.MAKEFUN_INPUT_DIR);
+  }
+  candidates.push("/input/snapshot.json");
+  candidates.push(resolve(here, "../kit/input/snapshot.json"));
+  for (const c of candidates) {
+    const p = resolve(c);
+    if (existsSync(p) && statSync(p).isDirectory()) {
+      const f = resolve(p, "snapshot.json");
+      if (existsSync(f)) return f;
+      continue;
+    }
+    if (existsSync(p)) return p;
+  }
+  return resolve(candidates[0]);
+}
+
 function parseArgs(argv: string[]): {
   input: string;
   report: string;
@@ -445,17 +492,27 @@ function parseArgs(argv: string[]): {
     else if (argv[i] === "--board" && i + 1 < argv.length) board = argv[++i];
   }
   const here = dirname(fileURLToPath(import.meta.url));
-  if (!input) input = resolve(here, "../kit/input/snapshot.json");
-  if (!report) report = resolve(here, "filter-report.txt");
-  if (!valuationReport) valuationReport = resolve(here, "valuation-report.txt");
-  if (!farmReport) farmReport = resolve(here, "farm-plan-report.txt");
-  if (!board) {
-    // The grader writes to /output; locally MAKEFUN_OUTPUT_DIR or out/.
-    const outDir = process.env.MAKEFUN_OUTPUT_DIR
-      ? resolve(process.env.MAKEFUN_OUTPUT_DIR)
-      : resolve(here, "out");
-    board = resolve(outDir, "board.json");
+  // D24: output dir first — when the grader sets MAKEFUN_OUTPUT_DIR, the
+  // reports default into it too, so the program never writes to the repo.
+  const outDirEnv = process.env.MAKEFUN_OUTPUT_DIR;
+  const outDir = outDirEnv ? resolve(outDirEnv) : resolve(here, "out");
+  if (!input) input = resolveSnapshotInput(here, input);
+  if (!report) {
+    report = outDirEnv
+      ? resolve(outDir, "filter-report.txt")
+      : resolve(here, "filter-report.txt");
   }
+  if (!valuationReport) {
+    valuationReport = outDirEnv
+      ? resolve(outDir, "valuation-report.txt")
+      : resolve(here, "valuation-report.txt");
+  }
+  if (!farmReport) {
+    farmReport = outDirEnv
+      ? resolve(outDir, "farm-plan-report.txt")
+      : resolve(here, "farm-plan-report.txt");
+  }
+  if (!board) board = resolve(outDir, "board.json");
   return { input, report, valuationReport, farmReport, board };
 }
 
@@ -1201,6 +1258,7 @@ interface FarmPlan {
   effort: Effort;
   risks: string[];
   cadence: string;
+  time_estimate: string; // D23: estimated active work, per playbook
   steps: string[]; // === farm_steps on the board row
 }
 
@@ -1380,26 +1438,39 @@ const PLAYBOOK_CADENCE: Record<PlaybookId, string> = {
     "Weekly: repeat the core action; monthly: review the activity log.",
 };
 
+/** D23: estimated active work to run a playbook once (an estimate, not measured data). */
+const PLAYBOOK_TIME: Record<PlaybookId, string> = {
+  "dex-liquidity": "~1 hr",
+  lending: "~45 min",
+  perps: "~1 hr",
+  "yield-vault": "~30 min",
+  "rwa-allocator": "~1-2 hrs",
+  "cdp-stable": "~45 min",
+  "chain-native": "~2 hrs / 4 wks",
+  staking: "~30 min",
+  activity: "~1 hr / 4 wks",
+};
+
 const PLAYBOOK_RISKS: Record<PlaybookId, string[]> = {
   "dex-liquidity": [
     "Impermanent loss if the volatile side moves sharply.",
-    "Smart-contract risk in the pool and the router.",
+    "Smart-contract risk in the pool and router.",
   ],
   lending: [
-    "Liquidation if the collateral falls and the health factor drops.",
+    "Liquidation if collateral falls and the health factor drops.",
     "Borrow rates can rise faster than supply yield.",
   ],
   perps: [
-    "Leverage magnifies losses; a stop-loss can slip in a fast move.",
-    "Funding rates can turn against you for days at a time.",
+    "Leverage magnifies losses; stops can slip in a fast move.",
+    "Funding can turn against you for days at a time.",
   ],
   "yield-vault": [
     "The vault's strategy can change; yield is not guaranteed.",
-    "Underlying risk is stacked: the vault plus each protocol it routes to.",
+    "Risk stacks: the vault plus each protocol it routes to.",
   ],
   "rwa-allocator": [
     "Redemption may be gated or delayed by the lockup.",
-    "Off-chain assets depend on the issuer's reporting being accurate.",
+    "Off-chain assets depend on the issuer's reporting.",
   ],
   "cdp-stable": [
     "Liquidation if the collateral ratio falls below the minimum.",
@@ -1411,11 +1482,11 @@ const PLAYBOOK_RISKS: Record<PlaybookId, string[]> = {
   ],
   staking: [
     "Slashing or validator downtime cuts rewards.",
-    "Unbonding locks funds for the unbonding period.",
+    "Unbonding locks funds for a period.",
   ],
   activity: [
-    "The product may change its rewards without notice.",
-    "Smart-contract risk in the protocol's core contracts.",
+    "Rewards may change without notice.",
+    "Smart-contract risk in the core contracts.",
   ],
 };
 
@@ -1474,7 +1545,7 @@ const PLAYBOOK_STEPS: Record<PlaybookId, StepFn[]> = {
     (c) =>
       `Add both assets as liquidity to ${c.name}'s deepest pool on ${c.primary} and keep the LP receipt in your wallet.`,
     (c) =>
-      `If ${c.name} offers staking or a gauge for the LP receipt, stake it there; otherwise simply hold the receipt.`,
+      `If ${c.name} offers staking or a gauge for the LP receipt, stake it there; otherwise hold the receipt.`,
     (c) =>
       `Check the position weekly: impermanent loss, pool volume and your share of fees, and top up only when volume is rising.`,
     (c) =>
@@ -1486,7 +1557,7 @@ const PLAYBOOK_STEPS: Record<PlaybookId, StepFn[]> = {
     (c) =>
       `Borrow ${money(c.deposit * 0.4)} of ${c.native} against the deposit at a loan-to-value below 50 percent.`,
     (c) =>
-      `Re-supply the borrowed ${c.native} into ${c.name} to loop the position once, no more, keeping the health factor above 2.`,
+      `Re-supply the borrowed ${c.native} into ${c.name} to loop once, no more; keep the health factor above 2.`,
     (c) =>
       `Check the health factor and the borrow rate every week; repay part of the loan if the factor drops under 1.8.`,
     (c) =>
@@ -1512,7 +1583,7 @@ const PLAYBOOK_STEPS: Record<PlaybookId, StepFn[]> = {
     (c) =>
       `Deposit ${money(c.deposit)} of USDC into ${c.name}'s highest-TVL vault on ${c.primary}; confirm the vault share token in your wallet.`,
     (c) =>
-      `Read the vault's strategy note and note which underlying protocols it routes to before adding more.`,
+      `Read the vault's strategy note and which protocols it routes to before adding more.`,
     (c) =>
       `Harvest rewards weekly and compound them back into the same vault while its 7-day TVL is not falling.`,
     (c) =>
@@ -1657,6 +1728,7 @@ function buildFarmPlan(v: ValuationRow, k: FilteredRow): FarmPlan {
     effort,
     risks: risks.slice(0, 5),
     cadence,
+    time_estimate: PLAYBOOK_TIME[playbook],
     steps,
   };
 }
@@ -1830,6 +1902,9 @@ function validateBoard(
       if (typeof plan.cadence !== "string" || plan.cadence.length === 0) {
         problems.push(`bad plan.cadence for ${r.slug}`);
       }
+      if (typeof plan.time_estimate !== "string" || plan.time_estimate.length === 0) {
+        problems.push(`bad plan.time_estimate for ${r.slug}`);
+      }
     }
     // Computed numbers must be finite (D15/D19).
     const nums: [string, unknown][] = [
@@ -1963,7 +2038,7 @@ function buildFarmReport(
     lines.push(`  playbook: ${r.plan.playbook} (${r.plan.playbook_label})`);
     lines.push(`  chains: ${r.plan.chains.join(", ")} | assets: ${r.plan.assets.join(", ")}`);
     lines.push(`  cost: ${r.plan.cost_breakdown}`);
-    lines.push(`  effort: ${r.plan.effort} | cadence: ${r.plan.cadence}`);
+    lines.push(`  effort: ${r.plan.effort} | cadence: ${r.plan.cadence} | time: ${r.plan.time_estimate}`);
     lines.push(`  risks: ${r.plan.risks.join(" | ")}`);
     lines.push(`  steps (${r.farm_steps.length}):`);
     r.farm_steps.forEach((s, i) => lines.push(`    ${i + 1}. ${s}`));
@@ -1986,6 +2061,25 @@ function buildFarmReport(
 }
 
 // --- Main ---
+
+/** D24: create dir if needed and prove it is writable (a read-only repo
+ *  ships out/ already, so mkdir succeeding proves nothing). Read-only
+ *  failures return false; anything else throws. */
+function outDirUsable(dir: string): boolean {
+  try {
+    mkdirSync(dir, { recursive: true });
+    const tmp = resolve(dir, ".write-test");
+    writeFileSync(tmp, "ok", "utf8");
+    rmSync(tmp, { force: true });
+    return true;
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === "EROFS" || code === "EACCES" || code === "EPERM") {
+      return false;
+    }
+    throw err;
+  }
+}
 
 /** D21: diagnostic reports are best-effort — repo dir first, output dir on read-only filesystems. */
 function writeReportBestEffort(
@@ -2010,7 +2104,19 @@ function writeReportBestEffort(
 function main(): void {
   const { input, report, valuationReport, farmReport, board } =
     parseArgs(process.argv.slice(2));
-  const outDir = dirname(board);
+  // D24: make sure the output dir is really writable (mkdir succeeding is
+  // not enough — the repo ships a read-only out/); if the preferred dir
+  // cannot be written, fall back to the sealed /output mount instead of
+  // dying mid-run.
+  let outDir = dirname(board);
+  let boardPath = board;
+  if (!outDirUsable(outDir) && outDir !== "/output") {
+    outDir = "/output";
+    boardPath = resolve(outDir, "board.json");
+    if (!outDirUsable(outDir)) {
+      throw new Error(`token radar: output dir ${outDir} is not writable`);
+    }
+  }
   const snap = JSON.parse(readFileSync(input, "utf8")) as SnapshotFile;
   const asOf = snap.as_of ?? AS_OF_FALLBACK;
   const rows = snap.protocols.map((p) => normalize(p, asOf));
@@ -2092,14 +2198,13 @@ function main(): void {
   if (boardBytes > 8 * 1024 * 1024) {
     problems.push(`board.json ${boardBytes} bytes over the 8 MiB cap`);
   }
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(board, boardText, "utf8");
-  process.stdout.write(`\nBoard written to ${board} (${boardBytes} bytes)\n`);
+  writeFileSync(boardPath, boardText, "utf8");
+  process.stdout.write(`\nBoard written to ${boardPath} (${boardBytes} bytes)\n`);
 
   // Validate in-memory AND from the file read back (D20).
   const keptSlugs = new Set(kept.map((k) => k.protocol.slug));
   const validation = validateBoard(boardDoc, snap, keptSlugs);
-  const boardFromDisk = JSON.parse(readFileSync(board, "utf8")) as BoardDoc;
+  const boardFromDisk = JSON.parse(readFileSync(boardPath, "utf8")) as BoardDoc;
   const diskValidation = validateBoard(boardFromDisk, snap, keptSlugs);
   if (diskValidation.length > 0) {
     validation.push(
