@@ -1,0 +1,54 @@
+Token Radar slot 5 -> Tahap 8 — dashboard verification (file://, headless Chromium, 1440x900)
+URL: file:///home/hatch/workspace/makefun/token-radar-01/repo4/dashboard/index.html
+board.json: 203 rows
+
+PASS  table rows = 203 (got 203)
+PASS  count label = 'Showing 203 of 203 rows' ('Showing 203 of 203 rows')
+PASS  no empty table cells / missing parts (0 problems)
+PASS  category options = 32 (32 (board.json: 32))
+PASS  chain options = 117 (117 (board.json: 117))
+PASS  dashboard model matches board.json: 203/203 rows, values + growth + odds/chains decode + rankScore + steps/time + verdicts (203/203 rows checked, 0 mismatches)
+PASS  sort all 9 columns asc+desc monotonic (0 problems)
+PASS  search 'steakhouse' -> 1 row(s) (got 1)
+PASS  search 'rwa' -> 16 rows (got 16 (expected 16))
+PASS  clear search -> 203 rows (got 203)
+PASS  category filter RWA -> 16 rows (got 16)
+PASS  confidence filter needs-check -> 7 rows (got 7)
+PASS  TVL filter >$1B -> 5 rows (got 5)
+PASS  chain filter Ethereum -> 100 rows (got 100)
+PASS  filter matrix: all 32 categories, 117 chains, 5 TVL buckets, 3 confidences, combo, empty state (0 problems)
+PASS  detail views: opened 203/203, closed 203/203 (opened 203/203, closed 203/203, 0 problems)
+PASS  edge rows in board: change_7d null = 2, age null = 7 (got [2, 7])
+PASS  detail estate-protocol (chg null): 'n/a' 7-day change + valueBar + Low/Mid/High (n/a=True, vbar=True, labels=True)
+PASS  detail swan-dao (chg null): 'n/a' 7-day change + valueBar + Low/Mid/High (n/a=True, vbar=True, labels=True)
+PASS  detail defi-saver-asset-management (age null) shows 'not reported'
+PASS  detail lightning-network (age null) shows 'not reported'
+PASS  keyboard Enter opens rank 1 detail (Sentora Curator)
+PASS  keyboard Esc closes detail
+PASS  ArrowDown moves focus to row 2 (slug=steakhouse-financial) (got steakhouse-financial)
+PASS  How-it-works shows backtest LOO x3.20, MdAPE 85.0%, WF x2.96, n=128 ('Backtest\n\nBlind tests on the 128 tokened protocols: leave-one-out miss ×3.20 (median error 85.0%); walk-forward ×2.96. The board ranks relatively, it does not price precisely; half of real caps land i')
+PASS  no subresource requests (got 0)
+PASS  KPI strip: 6 evidence cards (Ranked 203, Implied total $2.31B, WF miss x2.96, Range 50%/79.7%, Brier 0.217, Worth farming 1 FARM) ([['Ranked', '203', 'watchlist 40 / 40'], ['Implied total', '$2.31B', '203 rows'], ['Walk-forward miss', '×2.96', 'leave-one-out ×3.20'], ['Range holds', '50% / 79.7%', 'p25–p75 / p10–p90, LOO'], ['Token odds Brier', '0.217', 'vs 0.250 base rate'], ['Worth farming', '1 FARM', '48 marginal · 154 skip']])
+PASS  formula banner: Implied value = 10^(3.02 + 0.52.log10 TVL) x category x growth, token odds, verdict = drop - fees - T-bill charge ("Implied value = 10^(3.02 + 0.52·log10 TVL) × category × growth · token odds (peers' record) · verdict = drop − fees − T-bill charge")
+PASS  accounting bar: 7 segments, legend 758 of 758 (Ranked 203, Token 416, Bridge 44, CEX 42, Liquid 43, BTC 4, Name 6) (segs=7, legend='Ranked 203 (watchlist 40) · Token recorded 416 · Bridge 44 · CEX 42 · Liquid/staked 43 · BTC wrappers 4 · Name keyword 6 — 758 of 758 accounted for')
+PASS  integrity line: 203 of 203 rows, ranks 1-203, watchlist 40 of 40, ledger 758 of 758 ('✓ this table = board.json: 203 of 203 rows · ranks 1–203 in order, values never rise · watchlist 40 of 40 · ledger 758 of 758')
+PASS  ladder table: 7 terms with LOO/WF miss + MdAPE + verdict (curve Kept, cat+growth Kept jointly, rest Tested not kept) (got [['Flat median multiple', '×5.07 (MdAPE 88.0%)', '×5.29 (MdAPE 88.2%)', 'Baseline'], ['+ Size curve', '×3.40 (MdAPE 85.2%)', '×3.01 (MdAPE 88.0%)', 'Kept'], ['+ Category effect', '×3.52 (MdAPE 85.4%)', '×3.01 (MdAPE 88.0%)', 'Tested, not kept'], ['+ 7-day growth', '×3.47 (MdAPE 84.7%)', '×2.96 (MdAPE 89.6%)', 'Tested, not kept'], ['+ Category + growth', '×3.20 (MdAPE 85.0%)', '×2.96 (MdAPE 89.6%)', 'Kept (jointly)'], ['+ Age', '×3.40 (MdAPE 84.3%)', '×2.94 (MdAPE 90.2%)', 'Tested, not kept'], ['+ Chain count', '×3.72 (MdAPE 85.0%)', '×3.11 (MdAPE 90.2%)', 'Tested, not kept']])
+PASS  scatter canvas drawn (non-transparent pixels > 1000) + caption '203 board rows (blue); gold = fitted curve, dashed = residual band' (pixels=12800, caption='203 board rows (blue); gold = fitted curve, dashed = residual band p25–p75. Log scales.')
+PASS  odds table: 5 buckets (32.3/38.6/54.7/79.1%, base 50.7%) + Brier footer 0.217 vs 0.250 (got [['0–1y', '161', '32.3%'], ['1–2y', '184', '38.6%'], ['2–3y', '137', '54.7%'], ['3+y', '163', '79.1%'], ['Global base', '645', '50.7%'], ['Brier score 0.217 vs 0.250 for the base rate — buckets kept.']])
+PASS  range table: p25-p75 50%/56.3%, p10-p90 79.7%/72.9% (LOO/WF) (got [['Inside p25–p75 (stated 50%)', '50%', '56.3%'], ['Inside p10–p90 (stated 80%)', '79.7%', '72.9%']])
+PASS  lanes: All 203 / FARM 1 / MARGINAL 48 / SKIP 154 / Watchlist 40; FARM->1, Watchlist->40, All->203 (labels=['All 203', 'FARM 1', 'MARGINAL 48', 'SKIP 154', 'Watchlist 40'], farm=1, wl=40, all=203)
+PASS  scenario ticket $2,500: manifest-trade net +$68.17; back to $1,000: +$27.15 (at 2500: True, at 1000: True)
+PASS  chain filter Ethereum: first 5 chain cells start with 'Ethereum' (['Ethereum +3', 'Ethereum +10', 'Ethereum +13', 'Ethereum +12', 'Ethereum +2'])
+PASS  table header 'Implied value (log)' present
+PASS  detail steakhouse: rank score '0.30 / 0.42', launch 61%, ease 50%, odds 39% ([['TVL', '$2,753,981,495'], ['7-day change', '-2.19%'], ['Age', '543 days'], ['Token odds', '39%'], ['Rank score', '0.30 / 0.42'], ['Launch likelihood', '61%'], ['Farm ease', '50%'], ['Expected drop', '$0.86'], ['Fees (gas)', '$2.00'], ['Capital charge', '$9.23'], ['Net / hour', '$-6.91']])
+PASS  detail steakhouse: verdict block SKIP net -$10.37, Expected drop / Fees / Capital charge / Net per hour present ('')
+PASS  detail steakhouse: formula 'category no effect x growth 0.978', Implied value heading + valueBar Low/Mid/High (formula-growth ok)
+PASS  detail steakhouse: plan 'RWA vault', Time '~1-2 hrs', Cost present ('Cost ≈$2,002 total: $2,000 deposit + ~$2 gas across 4 transactions on Arbitrum.\nEffort med\nTime ~1-2 hrs\nCadence Monthly: check the net asset value and allocation.\nChains Arbitrum, Arc, Base\nAssets US')
+PASS  detail sentora (rank 1): formula growth matches board formula (1.024), Low/Mid/High match board values (growth=1.024, formula=fitted $92,320,189 = 10^(3.0247 + 0.5223·log10 TVL) x cat 1.000 [no effect] x growth 1.024 = $92,320,189 (low $31,076,281, high $402,310,518))
+PASS  filtered Risk Curators + Ethereum = 28 rows (got 28)
+PASS  console/page/request errors = 0 (got 0)
+
+45/45 checks passed.
+screenshot 01-board.png: 1440x900, 167.4 KiB, OK
+screenshot 02-detail-sentora-curator.png: 1440x900, 135.1 KiB, OK
+screenshot 03-filtered-risk-curators-ethereum.png: 1440x900, 167.9 KiB, OK
