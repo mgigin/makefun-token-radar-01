@@ -9,22 +9,62 @@
 <body>
 <header class="top">
   <div class="brand">TOKEN <b>RADAR</b></div>
-  <div class="sub">Pre-token protocols by implied value · Snapshot 2026-11-14 · 203 rows · watchlist 40/40 · W = watchlist · chain filter matches any · bars are log scale</div>
+  <div class="sub">Pre-token protocols by implied value · Snapshot 2026-11-14 · 203 rows · watchlist 40/40</div>
 </header>
 <main>
   <div class="dgrid kpis" id="kpis"></div>
-  <p class="muted">✓ this table = board.json: 203 of 203 rows recomputed here · ranks 1–203 in order, values never rise · watchlist 40 of 40 ranked · ledger 758 of 758 protocols</p>
+  <p class="formula" id="formula"></p>
+  <section aria-label="Protocol accounting">
+    <div class="acctbar" id="acctbar"></div>
+    <p class="muted" id="acctlegend"></p>
+  </section>
+  <p class="muted">✓ this table = board.json: 203 of 203 rows · ranks 1–203 in order, values never rise · watchlist 40 of 40 · ledger 758 of 758</p>
+  <section class="ev" id="evidence" aria-label="Out-of-sample evidence">
+    <h2>Evidence — every term tested held-out twice</h2>
+    <table class="evtab" id="ladder">
+      <thead><tr><th>Term, added in order</th><th>Leave-one-out</th><th>Walk-forward</th><th>Verdict</th></tr></thead>
+      <tbody id="ladderrows"></tbody>
+    </table>
+    <div class="ev2">
+      <div>
+        <h3>Fitted log-log curve — 203 board rows</h3>
+        <canvas id="scatter" width="620" height="290"></canvas>
+        <p class="muted" id="scattercap"></p>
+      </div>
+      <div>
+        <h3>Token odds — Brier score, 645 peers</h3>
+        <table class="evtab" id="oddstable">
+          <thead><tr><th>Years listed</th><th>Peers</th><th>Record a token</th></tr></thead>
+          <tbody id="oddsrows"></tbody>
+        </table>
+        <h3>Is the printed range honest?</h3>
+        <table class="evtab" id="rangetable">
+          <thead><tr><th>Share of real caps inside</th><th>Leave-one-out</th><th>Walk-forward</th></tr></thead>
+          <tbody id="rangerows"></tbody>
+        </table>
+        <p class="muted">A term is kept only if it lowers the typical miss in both blind tests; the range is the model’s own held-out spread.</p>
+      </div>
+    </div>
+  </section>
+  <div class="lanes" id="lanes" role="tablist" aria-label="Verdict lanes"></div>
+  <section class="scen" aria-label="Farm scenario">
+    <span>Farm scenario:</span>
+    <label>Ticket <select id="sTicket"><option value="1000" selected>$1,000</option><option value="2500">$2,500</option><option value="5000">$5,000</option></select></label>
+    <label>Drop share <select id="sDrop"><option value="0.05">5%</option><option value="0.07" selected>7%</option><option value="0.1">10%</option></select></label>
+    <label>Horizon <select id="sHorizon"><option value="12" selected>12 wk</option><option value="26">26 wk</option><option value="52">52 wk</option></select></label>
+    <span class="muted" id="scennote"></span>
+  </section>
   <section class="controls" aria-label="Board filters">
-    <input id="q" type="search" placeholder="Search name, slug or category" aria-label="Search protocols">
+    <input id="q" type="search" placeholder="Search name, slug, category" aria-label="Search protocols">
     <select id="fCat" aria-label="Filter by category"><option value="">All categories</option></select>
     <select id="fChain" aria-label="Filter by chain"><option value="">All chains</option></select>
     <select id="fTvl" aria-label="Filter by TVL range">
       <option value="">Any TVL</option>
-      <option value="lt10">Under $10M</option>
-      <option value="b10_50">$10M – $50M</option>
-      <option value="b50_250">$50M – $250M</option>
-      <option value="b250_1b">$250M – $1B</option>
-      <option value="gt1b">Over $1B</option>
+      <option value="lt10">&lt;$10M</option>
+      <option value="b10_50">$10–50M</option>
+      <option value="b50_250">$50–250M</option>
+      <option value="b250_1b">$250M–1B</option>
+      <option value="gt1b">&gt;$1B</option>
     </select>
     <select id="fConf" aria-label="Filter by confidence">
       <option value="">Any confidence</option>
@@ -32,7 +72,7 @@
       <option value="likely">likely</option>
       <option value="needs-check">needs-check</option>
     </select>
-    <span id="count" role="status">Showing 203 of 203 rows</span>
+    <span id="count" role="status">Showing 203 rows</span>
   </section>
 
   <section class="boardwrap" aria-label="Ranked board">
@@ -44,8 +84,9 @@
         <th data-k="chain">Chain</th>
         <th data-k="tvl">TVL · 7d</th>
         <th data-k="mid">Implied value (log)</th>
-        <th data-k="conf">Confidence</th>
-        <th data-k="effort">Effort</th>
+        <th data-k="odds">Token odds</th>
+        <th data-k="verdict">Verdict</th>
+        <th data-k="netHr">Net / hour</th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
@@ -55,36 +96,19 @@
 
   <section class="how" id="how" aria-label="How it works">
     <h2>How it works</h2>
-    <p>This board ranks protocols that record no token by what a launch would be worth.
-    It does not predict whether or when a token is issued.</p>
+    <p>This board ranks protocols that record no token by what a launch would be worth.</p>
     <h3>1 · Filter</h3>
-    <p>Keep a protocol only if it records no token (gecko_id and symbol both null) and is not a
-    wrapped, staked, liquid or receipt product of a protocol whose token already trades, judged
-    from token fields, category, and name keywords. Each kept row carries a confidence
-    level — confirmed, likely, or needs-check — from soft signals in its name and category.
-    203 of 758 pass — the other 555 record a token (416) or are wrapped, staked, bridge or
-    exchange products (139); all 40 watchlist protocols are covered.</p>
-    <h3>2 · Valuation</h3>
-    <p>Implied value = TVL × the median FDV/TVL of tokened peers (FDV proxied by market cap).
-    Peers are picked per category, then per chain, then globally when a group has too few
-    (minimum 5). The range is low / mid / high from the peers' 25th percentile, median and
-    75th percentile, times four bounded adjustments: 7-day TVL growth, age, chain count, and
-    filter confidence. FDV/fees and FDV/revenue are not in the snapshot, so the blend uses
-    FDV/TVL only.</p>
-    <h3>3 · Farm plan</h3>
-    <p>Each row gets a playbook for its category (DEX liquidity, lending loop, perpetuals,
-    yield vault, RWA allocator, CDP, chain-native, staking, or product activity) with ordered
-    steps, chains and assets, an estimated cost, effort, risks, and a cadence.
-    Steps are specific to the protocol's own chains, category and TVL tier — not generic copy.</p>
-    <h3>Backtest — read this before trusting the numbers</h3>
-    <p>On the 128 tokened protocols (leave-one-out), the median absolute percentage error is <b>91.6%</b>, median signed error <b>+6.05%</b> (a slight overvalue). Peer multiples spread widely (25th percentile 0.047 to 75th 1.05), so the median is a rough estimator: the board ranks relatively, it does not price precisely.</p>
-    <p class="warn">Caveats: “records no token” is what the snapshot says — a record,
-    not proof a protocol has none. A watchlist protocol may still have a token its
-    record does not carry. Costs are suggested farming sizes, not a promise.</p>
+    <p>Keep a protocol only if it records no token (gecko_id and symbol both null) and is not a wrapped, staked, liquid or receipt product of a tokened protocol. 203 of 758 pass; the other 555 record a token (416) or are wrapped, staked, bridge or exchange products (139). Watchlist 40/40 covered.</p>
+    <h3>2 · Valuation — fitted, not averaged</h3>
+    <p>Implied value = curve fitted to the 128 traded tokens' market caps on TVL (log-log OLS) × category effect (where a category has enough peers) × 7-day TVL growth. Age, chain count and the confidence discount were tested held-out and did not lower the miss in both tests, so they are not applied. The range is the model's own leave-one-out residual spread. FDV/fees and FDV/revenue are not in the snapshot, so only market caps are used.</p>
+    <h3>3 · Farm plan + verdict</h3>
+    <p>Each row gets a playbook for its category: ordered steps, cost, effort, risks, cadence. The verdict prices the plan: expected drop (implied × drop share × ticket/TVL × token odds) minus gas minus the T-bill charge. FARM pays over $25 per active hour; MARGINAL pays something; SKIP does not cover its costs.</p>
+    <h3>Backtest</h3>
+    <p>Blind tests on the 128 tokened protocols: leave-one-out miss <b>×3.20</b> (median error <b>85.0%</b>); walk-forward <b>×2.96</b>. The board ranks relatively, it does not price precisely; half of real caps land inside p25–p75, four in five inside p10–p90.</p>
+    <p class="warn">Caveats: “records no token” is the snapshot’s record, not proof. Token odds are the peers' record, not a forecast. Costs are suggested sizes, not a promise.</p>
   </section>
 </main>
-<footer>Data: DefiLlama snapshot 2026-11-14 (758 protocols ≥ $5M TVL). Board generated by
-main.ts from that snapshot alone.</footer>
+<footer>Data: DefiLlama snapshot 2026-11-14 (758 protocols ≥ $5M TVL). Board generated by main.ts.</footer>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
